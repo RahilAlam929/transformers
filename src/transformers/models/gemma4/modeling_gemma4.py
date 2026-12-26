@@ -2011,6 +2011,9 @@ class Gemma4AudioModel(Gemma4PreTrainedModel):
         attention_mask: torch.Tensor | None = None,
         **kwargs: Unpack[TransformersKwargs],
     ) -> tuple[torch.Tensor, torch.BoolTensor]:
+        if attention_mask is not None:
+            attention_mask = attention_mask.to(device=input_features.device, dtype=torch.bool)
+
         hidden_states, output_mask = self.subsample_conv_projection(input_features, attention_mask)
         position_embeddings = self.rel_pos_enc(hidden_states)
 
