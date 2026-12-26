@@ -421,6 +421,36 @@ class Gemma4Audio2TextModelTest(ALMModelTest, UnittestCompatMixin):
     def test_flash_attn_2_inference_equivalence_right_padding(self):
         pass
 
+    def test_audio_model_converts_integer_attention_mask_to_bool(self):
+        from transformers.models.gemma4.configuration_gemma4 import Gemma4AudioConfig
+        from transformers.models.gemma4.modeling_gemma4 import Gemma4AudioModel
+
+        config = Gemma4AudioConfig(
+            hidden_size=32,
+            num_hidden_layers=1,
+            num_attention_heads=8,
+            subsampling_conv_channels=[8, 4],
+            conv_kernel_size=3,
+            attention_chunk_size=4,
+            attention_context_left=5,
+            attention_context_right=0,
+            output_proj_dims=16,
+            use_clipped_linears=False,
+        )
+        model = Gemma4AudioModel(config).to(torch_device)
+
+        input_features = torch.randn(1, 16, 16, device=torch_device)
+        attention_mask = torch.tensor(
+            [[1] * 8 + [0] * 8], dtype=torch.long, device=torch_device
+        )
+
+        outputs = model(input_features=input_features, attention_mask=attention_mask)
+
+        self.assertEqual(outputs.attention_mask.dtype, torch.bool)
+        expected_mask = torch.tensor([[True, True, False, False]], device=torch_device)
+        torch.testing.assert_close(outputs.attention_mask, expected_mask)
+
+
     def test_audio_rel_pos_encoding_uses_context_size_from_config(self):
         """Regression test for #45468; attention context size is properly read from config"""
         from transformers.models.gemma4.configuration_gemma4 import Gemma4AudioConfig
